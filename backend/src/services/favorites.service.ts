@@ -2,15 +2,21 @@ import { NotFoundError } from "../errors/index.ts";
 import {
   addFavorite,
   getOrCreateContract,
-  listFavorite,
+  listFavorites,
   removeFavorite,
+  updateFavoriteDetails,
+  type FavoriteListOptions,
+  type FavoriteUpdate,
   type Favorite,
-  type FavoriteWithContract,
+  type FavoriteWithContractAndRating,
   type MovieType,
 } from "../models/index.ts";
 
-export function getFavoriteMovies(userId: string): Promise<FavoriteWithContract[]> {
-  return listFavorite(userId);
+export function getFavoriteMovies(
+  userId: string,
+  options: FavoriteListOptions = {},
+): Promise<FavoriteWithContractAndRating[]> {
+  return listFavorites(userId, options);
 }
 
 export async function addMovieToFavorite(
@@ -26,4 +32,16 @@ export async function removeMovieFromFavorite(userId: string, favoriteId: string
   if (!(await removeFavorite(userId, favoriteId))) {
     throw new NotFoundError("Favorite not found", "FAVORITE_NOT_FOUND");
   }
+}
+
+export async function updateMovieFavorite(
+  userId: string,
+  favoriteId: string,
+  update: FavoriteUpdate,
+): Promise<FavoriteWithContractAndRating> {
+  const favorite = await updateFavoriteDetails(userId, favoriteId, update);
+  if (!favorite) {
+    throw new NotFoundError("Favorite not found", "FAVORITE_NOT_FOUND");
+  }
+  return favorite;
 }

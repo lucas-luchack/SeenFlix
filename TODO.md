@@ -62,8 +62,8 @@ Legend: **Lvl** = priority level from the spec (1 = must, 2 = quality, 3 = bonus
 | 4.2 | `GET /me/favorites`                                             | 4.1, 3.5   | 1   | Lucas | ☑      |
 | 4.3 | `POST /me/favorites` + validation (`tmdbId`, `type`)            | 4.1, 3.5, 1.6 | 1 | Lucas | ☑      |
 | 4.4 | `DELETE /me/favorites/:id` (204/404)                            | 4.1, 3.5   | 1   | Lucas | ☑      |
-| 4.5 | `PATCH /me/favorites/:id` – rating (1–5) + comment              | 4.4        | 3   | Asad | ☐      |
-| 4.6 | Filters / sort on `GET` (type, rating, createdAt)               | 4.2        | 3   | Asad | ☐      |
+| 4.5 | `PATCH /me/favorites/:id` – rating (1–5) + comment              | 4.4        | 3   | Asad | ☑      |
+| 4.6 | Filters / sort on `GET` (type, rating, createdAt)               | 4.2        | 3   | Asad | ☑      |
 
 ## 5. Backend – TMDB proxy & cache
 
