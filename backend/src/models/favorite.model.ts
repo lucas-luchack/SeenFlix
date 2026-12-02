@@ -25,9 +25,9 @@ export async function listFavorites(
     options.rating === undefined
       ? undefined
       : await prisma.rating.findMany({
-        where: { userId, rating: options.rating },
-        select: { contractId: true },
-      });
+          where: { userId, rating: options.rating },
+          select: { contractId: true },
+        });
 
   const where: Prisma.FavoriteWhereInput = { userId };
   if (options.type !== undefined) {
