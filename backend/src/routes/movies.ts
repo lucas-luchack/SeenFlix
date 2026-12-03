@@ -72,11 +72,15 @@ moviesRouter.get("/tv/top-rated", validateCatalogPage, async (_req, res) => {
   res.json(await getTopRatedTvShows(res.locals.validated.page));
 });
 
-moviesRouter.get("/:type/discover", validateRequest("query", discoverQuerySchema), async (req, res) => {
-  const type = mediaTypeSchema.parse(req.params.type);
-  const { genre, page } = res.locals.validated;
-  res.json(await discoverByGenre(type, genre, page));
-});
+moviesRouter.get(
+  "/:type/discover",
+  validateRequest("query", discoverQuerySchema),
+  async (req, res) => {
+    const type = mediaTypeSchema.parse(req.params.type);
+    const { genre, page } = res.locals.validated;
+    res.json(await discoverByGenre(type, genre, page));
+  },
+);
 
 moviesRouter.get("/:type/:id", validateMovieParams, async (_req, res) => {
   const { type, id } = res.locals.validated;
