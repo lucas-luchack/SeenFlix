@@ -82,15 +82,17 @@ describe("movie service", () => {
   });
 
   test("uses distinct TMDB endpoints for search and catalog functions", async () => {
+    const query = `endpoint-test-${randomUUID()}`;
+    const page = 3;
     responses.push(...Array.from({ length: 7 }, () => jsonResponse({ results: [] })));
 
-    await searchMulti("matrix");
-    await searchMovies("matrix");
-    await searchTvShows("matrix");
-    await getPopularMovies(2);
-    await getPopularTvShows(2);
-    await getTopRatedMovies(2);
-    await getTopRatedTvShows(2);
+    await searchMulti(query);
+    await searchMovies(query);
+    await searchTvShows(query);
+    await getPopularMovies(page);
+    await getPopularTvShows(page);
+    await getTopRatedMovies(page);
+    await getTopRatedTvShows(page);
 
     expect(requestUrls.map((url) => url.pathname)).toEqual([
       "/3/search/multi",
@@ -102,10 +104,10 @@ describe("movie service", () => {
       "/3/tv/top_rated",
     ]);
     expect(requestUrls.slice(3).map((url) => url.searchParams.get("page"))).toEqual([
-      "2",
-      "2",
-      "2",
-      "2",
+      String(page),
+      String(page),
+      String(page),
+      String(page),
     ]);
     expect(requestUrls[1].searchParams.get("include_adult")).toBe("false");
     expect(requestUrls[2].searchParams.has("include_adult")).toBe(false);
