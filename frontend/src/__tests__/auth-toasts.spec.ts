@@ -35,7 +35,10 @@ describe('auth toasts', () => {
       'fetch',
       vi
         .fn<typeof fetch>()
-        .mockResolvedValue(jsonResponse(200, { token: 'access', refresh_token: 'refresh' })),
+        // Une Response ne se lit qu'une fois : chaque appel (ex. affiches de la page) reçoit la sienne
+        .mockImplementation(() =>
+          Promise.resolve(jsonResponse(200, { token: 'access', refresh_token: 'refresh' })),
+        ),
     )
     const pinia = createPinia()
     setActivePinia(pinia)

@@ -153,6 +153,15 @@ export function getTopRatedTvShows(page: number): Promise<unknown> {
   );
 }
 
+// Films ou séries d'un genre, les plus populaires d'abord (TMDB discover)
+export function discoverByGenre(type: MovieType, genre: number, page: number): Promise<unknown> {
+  return getCachedTmdbResponse(
+    `/discover/${type}`,
+    { with_genres: String(genre), page: String(page), sort_by: "popularity.desc" },
+    `discover:${type}:${genre}:${page}`,
+  );
+}
+
 export function getMediaDetails(type: MovieType, id: number): Promise<unknown> {
   return getCachedTmdbResponse(`/${type}/${id}`, {}, `detail:${type}:${id}`);
 }

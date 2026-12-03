@@ -14,8 +14,7 @@
     "lint": "run-s \"lint:*\"",
     "lint:oxlint": "oxlint . --fix",
     "lint:eslint": "eslint . --fix --cache",
-    "format": "oxfmt src/",
-    "fetch:tmdb": "node scripts/fetch-tmdb-fixtures.mjs"
+    "format": "oxfmt src/"
   },
   "dependencies": {
     "pinia": "^4.0.3",

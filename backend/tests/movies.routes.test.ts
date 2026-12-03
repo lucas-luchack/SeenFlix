@@ -47,6 +47,34 @@ describe("movie catalog routes", () => {
     expect(requestedPaths).toEqual(paths.map(([, tmdbPath]) => tmdbPath));
   });
 
+  test("routes genre discovery to TMDB with the genre and page", async () => {
+    globalThis.fetch = Object.assign(
+      async (input: RequestInfo | URL) => {
+        const url = new URL(input instanceof Request ? input.url : String(input));
+        return Response.json({
+          path: url.pathname,
+          genre: url.searchParams.get("with_genres"),
+          page: url.searchParams.get("page"),
+        });
+      },
+      { preconnect: originalFetch.preconnect },
+    );
+    const app = createApp({ corsOrigins: [] });
+
+    const horror = await request(app).get("/movies/movie/discover?genre=27&page=3");
+    expect(horror.status).toBe(200);
+    expect(horror.body).toMatchObject({ path: "/3/discover/movie", genre: "27", page: "3" });
+
+    const sciFi = await request(app).get("/movies/tv/discover?genre=10765");
+    expect(sciFi.body).toMatchObject({ path: "/3/discover/tv", genre: "10765", page: "1" });
+
+    const badGenre = await request(app).get("/movies/movie/discover?genre=abc");
+    expect(badGenre.status).toBe(422);
+
+    const badType = await request(app).get("/movies/book/discover?genre=27");
+    expect(badType.status).toBe(422);
+  });
+
   test("defaults catalog requests to the first page", async () => {
     globalThis.fetch = Object.assign(
       async (input: RequestInfo | URL) => {

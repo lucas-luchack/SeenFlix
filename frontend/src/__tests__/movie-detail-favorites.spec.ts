@@ -3,19 +3,22 @@ import { createPinia, setActivePinia } from 'pinia'
 import { mount, flushPromises } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
 
-import type { MovieDetail } from '../services/catalog'
+import type { MediaDetail } from '../services/catalog'
 import { useAuthStore } from '../stores/auth'
 import { useFavoritesStore } from '../stores/favorites'
 import MovieDetailView from '../views/MovieDetailView.vue'
 
 vi.mock('../services/catalog', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../services/catalog')>()
-  return { ...actual, getMovie: vi.fn<(id: number) => Promise<MovieDetail>>() }
+  return {
+    ...actual,
+    getMediaDetail: vi.fn<(type: 'movie' | 'tv', id: number) => Promise<MediaDetail>>(),
+  }
 })
 
-const { getMovie } = await import('../services/catalog')
+const { getMediaDetail } = await import('../services/catalog')
 
-const movie: MovieDetail = {
+const movie: MediaDetail = {
   tmdbId: 550,
   type: 'movie',
   title: 'Fight Club',
@@ -36,7 +39,7 @@ const RouterLinkStub = defineComponent({
 })
 
 async function mountDetail() {
-  vi.mocked(getMovie).mockResolvedValue(movie)
+  vi.mocked(getMediaDetail).mockResolvedValue(movie)
   const wrapper = mount(MovieDetailView, {
     props: { type: 'movie', id: 550 },
     global: { stubs: { RouterLink: RouterLinkStub } },
@@ -48,7 +51,7 @@ async function mountDetail() {
 describe('MovieDetailView : bouton favoris', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
-    vi.mocked(getMovie).mockReset()
+    vi.mocked(getMediaDetail).mockReset()
   })
 
   afterEach(() => {
