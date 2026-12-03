@@ -5,9 +5,19 @@ import { validateRequest } from "../middlewares/validate-request.middleware.ts";
 import {
   movieDetailsParamsSchema,
   putRatingSchema,
-  searchMoviesQuerySchema,
+  searchQuerySchema,
+  catalogPageQuerySchema,
 } from "../schemas/movie.schema.ts";
-import { getMovieDetails, searchMovies } from "../services/movie.service.ts";
+import {
+  getMediaDetails,
+  getPopularMovies,
+  getPopularTvShows,
+  getTopRatedMovies,
+  getTopRatedTvShows,
+  searchMovies,
+  searchMulti,
+  searchTvShows,
+} from "../services/movie.service.ts";
 import { deleteRating, getUserRating, rateMovie } from "../services/ratings.service.ts";
 import { isWatched, markAsWatched, unmarkAsWatched } from "../services/watched.service.ts";
 
@@ -16,17 +26,52 @@ export const moviesRouter = Router();
 const validateMovieParams = validateRequest("params", movieDetailsParamsSchema);
 
 moviesRouter.get(
-  "/search",
-  validateRequest("query", searchMoviesQuerySchema),
+  "/search/multi",
+  validateRequest("query", searchQuerySchema),
   async (_req, res) => {
-    const result = await searchMovies(res.locals.validated.q);
+    const result = await searchMulti(res.locals.validated.q);
     res.json(result);
   },
 );
 
+// Keep the original URL as an alias for multi-search clients.
+moviesRouter.get("/search", validateRequest("query", searchQuerySchema), async (_req, res) => {
+  res.json(await searchMulti(res.locals.validated.q));
+});
+
+moviesRouter.get(
+  "/search/movie",
+  validateRequest("query", searchQuerySchema),
+  async (_req, res) => {
+    res.json(await searchMovies(res.locals.validated.q));
+  },
+);
+
+moviesRouter.get("/search/tv", validateRequest("query", searchQuerySchema), async (_req, res) => {
+  res.json(await searchTvShows(res.locals.validated.q));
+});
+
+const validateCatalogPage = validateRequest("query", catalogPageQuerySchema);
+
+moviesRouter.get("/movie/popular", validateCatalogPage, async (_req, res) => {
+  res.json(await getPopularMovies(res.locals.validated.page));
+});
+
+moviesRouter.get("/tv/popular", validateCatalogPage, async (_req, res) => {
+  res.json(await getPopularTvShows(res.locals.validated.page));
+});
+
+moviesRouter.get("/movie/top-rated", validateCatalogPage, async (_req, res) => {
+  res.json(await getTopRatedMovies(res.locals.validated.page));
+});
+
+moviesRouter.get("/tv/top-rated", validateCatalogPage, async (_req, res) => {
+  res.json(await getTopRatedTvShows(res.locals.validated.page));
+});
+
 moviesRouter.get("/:type/:id", validateMovieParams, async (_req, res) => {
   const { type, id } = res.locals.validated;
-  const result = await getMovieDetails(type, id);
+  const result = await getMediaDetails(type, id);
   res.json(result);
 });
 

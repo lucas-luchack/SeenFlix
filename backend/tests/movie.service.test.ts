@@ -2,7 +2,16 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { randomUUID } from "node:crypto";
 
 import { BadGatewayError, InternalServerError } from "../src/errors/index.ts";
-import { getMovieDetails, searchMovies } from "../src/services/movie.service.ts";
+import {
+  getMediaDetails,
+  getPopularMovies,
+  getPopularTvShows,
+  getTopRatedMovies,
+  getTopRatedTvShows,
+  searchMovies,
+  searchMulti,
+  searchTvShows,
+} from "../src/services/movie.service.ts";
 
 const originalFetch = globalThis.fetch;
 const originalLog = console.log;
@@ -50,8 +59,8 @@ describe("movie service", () => {
     const result = { results: [{ id: 42, title: "Example" }] };
     responses.push(jsonResponse(result));
 
-    const first = await searchMovies(`  ${query}  `);
-    const second = await searchMovies(query.toLowerCase());
+    const first = await searchMulti(`  ${query}  `);
+    const second = await searchMulti(query.toLowerCase());
 
     expect(first).toEqual(result);
     expect(second).toEqual(result);
@@ -66,10 +75,42 @@ describe("movie service", () => {
   test("requests movie and TV details from their respective endpoints", async () => {
     responses.push(jsonResponse({ id: 42 }), jsonResponse({ id: 42 }));
 
-    await getMovieDetails("movie", 42);
-    await getMovieDetails("tv", 42);
+    await getMediaDetails("movie", 42);
+    await getMediaDetails("tv", 42);
 
     expect(requestUrls.map((url) => url.pathname)).toEqual(["/3/movie/42", "/3/tv/42"]);
+  });
+
+  test("uses distinct TMDB endpoints for search and catalog functions", async () => {
+    const query = `endpoint-test-${randomUUID()}`;
+    const page = 3;
+    responses.push(...Array.from({ length: 7 }, () => jsonResponse({ results: [] })));
+
+    await searchMulti(query);
+    await searchMovies(query);
+    await searchTvShows(query);
+    await getPopularMovies(page);
+    await getPopularTvShows(page);
+    await getTopRatedMovies(page);
+    await getTopRatedTvShows(page);
+
+    expect(requestUrls.map((url) => url.pathname)).toEqual([
+      "/3/search/multi",
+      "/3/search/movie",
+      "/3/search/tv",
+      "/3/movie/popular",
+      "/3/tv/popular",
+      "/3/movie/top_rated",
+      "/3/tv/top_rated",
+    ]);
+    expect(requestUrls.slice(3).map((url) => url.searchParams.get("page"))).toEqual([
+      String(page),
+      String(page),
+      String(page),
+      String(page),
+    ]);
+    expect(requestUrls[1].searchParams.get("include_adult")).toBe("false");
+    expect(requestUrls[2].searchParams.has("include_adult")).toBe(false);
   });
 
   test("fetches a new result after the cache TTL expires", async () => {
@@ -78,9 +119,9 @@ describe("movie service", () => {
     Date.now = () => now;
     responses.push(jsonResponse({ version: 1 }), jsonResponse({ version: 2 }));
 
-    const first = await searchMovies(query);
+    const first = await searchMulti(query);
     now += 10 * 60 * 1000;
-    const second = await searchMovies(query);
+    const second = await searchMulti(query);
 
     expect(first).toEqual({ version: 1 });
     expect(second).toEqual({ version: 2 });
@@ -93,13 +134,13 @@ describe("movie service", () => {
     const overflowQuery = `${prefix}-overflow`;
     responses.push(...Array.from({ length: 102 }, () => jsonResponse({ ok: true })));
 
-    for (const query of queries) await searchMovies(query);
-    await searchMovies(queries[0]);
-    await searchMovies(overflowQuery);
-    await searchMovies(queries[0]);
+    for (const query of queries) await searchMulti(query);
+    await searchMulti(queries[0]);
+    await searchMulti(overflowQuery);
+    await searchMulti(queries[0]);
     expect(requestUrls).toHaveLength(101);
 
-    await searchMovies(queries[1]);
+    await searchMulti(queries[1]);
     expect(requestUrls).toHaveLength(102);
   });
 
@@ -107,17 +148,17 @@ describe("movie service", () => {
     const query = `failure-${randomUUID()}`;
     fetchError = new Error("network unavailable");
 
-    await expect(searchMovies(query)).rejects.toBeInstanceOf(BadGatewayError);
+    await expect(searchMulti(query)).rejects.toBeInstanceOf(BadGatewayError);
 
     fetchError = undefined;
     responses.push(jsonResponse({ results: [] }));
-    await searchMovies(query);
+    await searchMulti(query);
     expect(requestUrls).toHaveLength(2);
   });
 
   test("maps a rejected TMDB API key to the configured auth error", async () => {
     responses.push(jsonResponse({ status_message: "Invalid API key" }, 401));
 
-    await expect(searchMovies(`auth-${randomUUID()}`)).rejects.toBeInstanceOf(InternalServerError);
+    await expect(searchMulti(`auth-${randomUUID()}`)).rejects.toBeInstanceOf(InternalServerError);
   });
 });

@@ -45,6 +45,26 @@ function setCache(key: string, value: unknown): void {
   }
 }
 
+async function getCachedTmdbResponse(
+  path: string,
+  params: Record<string, string>,
+  cacheIdentifier: string,
+): Promise<unknown> {
+  const language = process.env.TMDB_LANGUAGE ?? "fr-FR";
+  const key = `${language}:${cacheIdentifier}`;
+  const cached = getCache(key);
+
+  if (cached !== undefined) {
+    logger.info({ event: "TMDB_CACHE", result: "HIT", key });
+    return cached;
+  }
+
+  logger.info({ event: "TMDB_CACHE", result: "MISS", key });
+  const result = await tmdbRequest(path, params);
+  setCache(key, result);
+  return result;
+}
+
 async function tmdbRequest(path: string, params: Record<string, string> = {}): Promise<unknown> {
   const apiKey = process.env.TMDB_API_KEY;
   if (!apiKey) {
@@ -81,37 +101,58 @@ async function tmdbRequest(path: string, params: Record<string, string> = {}): P
   }
 }
 
-export async function searchMovies(query: string): Promise<unknown> {
-  const key = `search:${normalizeQuery(query)}`;
-  const cached = getCache(key);
-
-  if (cached !== undefined) {
-    logger.info({ event: "TMDB_CACHE", result: "HIT", key });
-    return cached;
-  }
-
-  logger.info({ event: "TMDB_CACHE", result: "MISS", key });
-  const result = await tmdbRequest("/search/multi", {
-    query: query.trim(),
-    include_adult: "false",
-  });
-
-  setCache(key, result);
-  return result;
+export function searchMulti(query: string): Promise<unknown> {
+  return getCachedTmdbResponse(
+    "/search/multi",
+    { query: query.trim(), include_adult: "false" },
+    `search:multi:${normalizeQuery(query)}`,
+  );
 }
 
-export async function getMovieDetails(type: MovieType, id: number): Promise<unknown> {
-  const key = `detail:${type}:${id}`;
-  const cached = getCache(key);
+export function searchMovies(query: string): Promise<unknown> {
+  return getCachedTmdbResponse(
+    "/search/movie",
+    { query: query.trim(), include_adult: "false" },
+    `search:movie:${normalizeQuery(query)}`,
+  );
+}
 
-  if (cached !== undefined) {
-    logger.info({ event: "TMDB_CACHE", result: "HIT", key });
-    return cached;
-  }
+export function searchTvShows(query: string): Promise<unknown> {
+  return getCachedTmdbResponse(
+    "/search/tv",
+    { query: query.trim() },
+    `search:tv:${normalizeQuery(query)}`,
+  );
+}
 
-  logger.info({ event: "TMDB_CACHE", result: "MISS", key });
-  const result = await tmdbRequest(`/${type}/${id}`);
+export function getPopularMovies(page: number): Promise<unknown> {
+  return getCachedTmdbResponse(
+    "/movie/popular",
+    { page: String(page) },
+    `catalog:movie:popular:${page}`,
+  );
+}
 
-  setCache(key, result);
-  return result;
+export function getPopularTvShows(page: number): Promise<unknown> {
+  return getCachedTmdbResponse("/tv/popular", { page: String(page) }, `catalog:tv:popular:${page}`);
+}
+
+export function getTopRatedMovies(page: number): Promise<unknown> {
+  return getCachedTmdbResponse(
+    "/movie/top_rated",
+    { page: String(page) },
+    `catalog:movie:top_rated:${page}`,
+  );
+}
+
+export function getTopRatedTvShows(page: number): Promise<unknown> {
+  return getCachedTmdbResponse(
+    "/tv/top_rated",
+    { page: String(page) },
+    `catalog:tv:top_rated:${page}`,
+  );
+}
+
+export function getMediaDetails(type: MovieType, id: number): Promise<unknown> {
+  return getCachedTmdbResponse(`/${type}/${id}`, {}, `detail:${type}:${id}`);
 }

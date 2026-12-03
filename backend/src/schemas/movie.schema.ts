@@ -1,10 +1,14 @@
 import { z } from "zod";
 
-export const searchMoviesQuerySchema = z.object({
+export const searchQuerySchema = z.object({
   q: z
     .string({ error: "Query parameter 'q' is required" })
     .trim()
     .min(1, "Query parameter 'q' is required"),
+});
+
+export const catalogPageQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).max(500).default(1),
 });
 
 export const movieDetailsParamsSchema = z.object({
@@ -25,6 +29,7 @@ export const putRatingSchema = z.object({
     .max(5, "Field 'rating' must be an integer between 1 and 5"),
 });
 
-export type SearchMoviesQuery = z.output<typeof searchMoviesQuerySchema>;
+export type SearchQuery = z.output<typeof searchQuerySchema>;
+export type CatalogPageQuery = z.output<typeof catalogPageQuerySchema>;
 export type MovieDetailsParams = z.output<typeof movieDetailsParamsSchema>;
 export type PutRatingInput = z.output<typeof putRatingSchema>;
