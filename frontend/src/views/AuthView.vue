@@ -1,19 +1,26 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
-import movies from '../mocks/movies.json'
 import { errorMessage } from '../services/api-errors'
-import { posterUrl } from '../services/catalog'
+import { getPopular, posterUrl } from '../services/catalog'
 import { useAuthStore } from '../stores/auth'
 import { useToastStore } from '../stores/toast'
 
-// Fond décoratif : affiches uniques issues des données de test (24 = grille 6 x 4)
-const posters = [
-  ...new Set(movies.map((movie) => movie.poster_path).filter((path): path is string => !!path)),
-]
-  .slice(0, 24)
-  .map((path) => posterUrl(path, 'w342'))
+// Fond décoratif : affiches des films populaires (24 = grille 6 x 4). Vide si le backend ne répond pas.
+const posters = ref<(string | null)[]>([])
+
+onMounted(async () => {
+  try {
+    const page = await getPopular('movie')
+    posters.value = page.results
+      .map((movie) => posterUrl(movie.posterPath, 'w342'))
+      .filter((src) => src !== null)
+      .slice(0, 24)
+  } catch {
+    posters.value = []
+  }
+})
 
 // ref function is used for creating reactive references to form input values
 const email = ref('')
