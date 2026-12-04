@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 
-import { loginAccount, refreshAccount, registerAccount } from '../services/auth'
+import { loginAccount, logoutAccount, refreshAccount, registerAccount } from '../services/auth'
 import { ApiError } from '../services/api-errors'
 import { setAuthHandlers } from '../services/http'
 
@@ -71,8 +71,8 @@ export const useAuthStore = defineStore('auth', () => {
     await login(email, password)
   }
 
-  // Supprime la session (déconnexion)
-  function logout() {
+  // Vide la session côté client (sans appel réseau)
+  function clearSession() {
     accessToken.value = null
     refreshToken.value = null
     user.value = null
@@ -82,11 +82,24 @@ export const useAuthStore = defineStore('auth', () => {
     localStorage.removeItem(USER_KEY)
   }
 
+  // Déconnexion : la session locale est vidée immédiatement, puis le refresh token est révoqué
+  // côté backend (POST /auth/logout). Une erreur réseau n'empêche pas la déconnexion locale.
+  async function logout() {
+    const token = refreshToken.value
+    clearSession()
+    if (!token) return
+    try {
+      await logoutAccount(token)
+    } catch {
+      // Le backend est injoignable ou le token déjà invalide : la session locale reste supprimée
+    }
+  }
+
   // Renouvelle la session avec le refresh token (appelé par le client HTTP sur un 401).
   // Renvoie le nouvel access token, ou null si le refresh est refusé : la session est alors terminée.
   async function refreshSession(): Promise<string | null> {
     if (!refreshToken.value) {
-      logout()
+      clearSession()
       return null
     }
     try {
@@ -94,8 +107,9 @@ export const useAuthStore = defineStore('auth', () => {
       setSession({ accessToken: tokens.accessToken, refreshToken: tokens.refreshToken })
       return tokens.accessToken
     } catch (error) {
-      // Refresh refusé (401) : session expirée. Une erreur réseau ne déconnecte pas l'utilisateur.
-      if (error instanceof ApiError && error.status === 401) logout()
+      // Refresh refusé (401) : session expirée, le token est déjà invalide côté backend.
+      // Une erreur réseau ne déconnecte pas l'utilisateur.
+      if (error instanceof ApiError && error.status === 401) clearSession()
       return null
     }
   }
