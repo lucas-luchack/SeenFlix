@@ -26,6 +26,31 @@ describe("app", () => {
     expect(await res.json()).toEqual({ status: "ok" });
   });
 
+  test("serves the OpenAPI specification and Swagger UI", async () => {
+    const specification = await fetch(`${baseUrl}/openapi.yaml`);
+    expect(specification.status).toBe(200);
+    expect(specification.headers.get("content-type")).toContain("yaml");
+    const yaml = await specification.text();
+    expect(yaml).toContain("/auth/login:");
+    expect(yaml).toContain("/movies/{type}/{id}/rating:");
+    expect(yaml).toContain("bearerAuth:");
+
+    const redirect = await fetch(`${baseUrl}/docs`, { redirect: "manual" });
+    expect(redirect.status).toBe(302);
+    expect(redirect.headers.get("location")).toBe("/docs/");
+
+    const docs = await fetch(`${baseUrl}/docs/`);
+    expect(docs.status).toBe(200);
+    expect(await docs.text()).toContain("Swagger UI");
+
+    const uiInit = await fetch(`${baseUrl}/docs/swagger-ui-init.js`);
+    expect(uiInit.status).toBe(200);
+    expect(await uiInit.text()).toContain('"url":"/openapi.yaml"');
+
+    const uiBundle = await fetch(`${baseUrl}/docs/swagger-ui-bundle.js`);
+    expect(uiBundle.status).toBe(200);
+  });
+
   test("validation errors use the standard error shape and status 422", async () => {
     const res = await fetch(`${baseUrl}/movies/search?q=%20`);
 
