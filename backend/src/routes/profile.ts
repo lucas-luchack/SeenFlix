@@ -13,6 +13,10 @@ export const profileRouter: Router = Router();
 
 profileRouter.use(requireAuth);
 
+profileRouter.get("/", async (req, res) => {
+  res.status(200).json(req.user);
+});
+
 profileRouter.get("/favorites", async (req, res) => {
   res.status(200).json(await getFavoriteMovies(req.user!.id));
 });

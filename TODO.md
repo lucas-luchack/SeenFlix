@@ -51,8 +51,8 @@ Legend: **Lvl** = priority level from the spec (1 = must, 2 = quality, 3 = bonus
 | 3.5 | Auth middleware (Bearer access token → `req.user`, 401)         | 3.2, 1.5   | 1   | Lucas | ☑      |
 | 3.6 | Refresh token generation (long TTL) returned at login           | 3.2, 2.4   | 3   | Lucas | ☑      |
 | 3.7 | `POST /auth/refresh` `{ refreshToken }` in body, rotation (200/401) | 3.6        | 3   | Lucas | ☑      |
-| 3.8 | (Optional) `POST /auth/logout` – revoke refresh token           | 3.7        | 3   | Lucas | ☐      |
-| 3.9 | (Optional) `GET /me` – current user info                        | 3.5        | 3   | Lucas | ☐      |
+| 3.8 | (Optional) `POST /auth/logout` – revoke refresh token           | 3.7        | 3   | Lucas | ☑      |
+| 3.9 | (Optional) `GET /me` – current user info                        | 3.5        | 3   | Lucas | ☑      |
 
 ## 4. Backend – Favorites (protected)
 
@@ -62,8 +62,8 @@ Legend: **Lvl** = priority level from the spec (1 = must, 2 = quality, 3 = bonus
 | 4.2 | `GET /me/favorites`                                             | 4.1, 3.5   | 1   | Lucas | ☑      |
 | 4.3 | `POST /me/favorites` + validation (`tmdbId`, `type`)            | 4.1, 3.5, 1.6 | 1 | Lucas | ☑      |
 | 4.4 | `DELETE /me/favorites/:id` (204/404)                            | 4.1, 3.5   | 1   | Lucas | ☑      |
-| 4.5 | `PATCH /me/favorites/:id` – rating (1–5) + comment              | 4.4        | 3   | Asad | ☐      |
-| 4.6 | Filters / sort on `GET` (type, rating, createdAt)               | 4.2        | 3   | Asad | ☐      |
+| 4.5 | `PATCH /me/favorites/:id` – rating (1–5) + comment              | 4.4        | 3   | Asad | ☑      |
+| 4.6 | Filters / sort on `GET` (type, rating, createdAt)               | 4.2        | 3   | Asad | ☑      |
 
 ## 5. Backend – TMDB proxy & cache
 
@@ -126,23 +126,15 @@ Legend: **Lvl** = priority level from the spec (1 = must, 2 = quality, 3 = bonus
 
 | ID   | Task                                                           | Depends on | Lvl | Who | Status |
 |------|----------------------------------------------------------------|------------|-----|-----|--------|
-| 10.1 | Unit tests stores (auth, favorites)                            | 8.3, 8.7   | 3   | Thibault | ☐      |
+| 10.1 | Unit tests stores (auth, favorites)                            | 8.3, 8.7   | 3   | Thibault | ☑      |
 | 10.2 | E2E (Playwright): register → login → search → add/remove fav   | 9.2–9.6    | 3   | Thibault | ☐      |
 
 ## 11. Quality, CI & deliverables
 
 | ID   | Task                                                           | Depends on | Lvl | Who | Status |
 |------|----------------------------------------------------------------|------------|-----|-----|--------|
-| 11.1 | Lint + format scripts (back & front)                           | 1.1        | 2   | Asad | ☐      |
-| 11.2 | GitHub Actions: lint + tests + coverage (back & front)         | 11.1, 7.1  | 3   | Asad | ☐      |
-| 11.3 | Root `README.md` (prereqs, install ≤ 5 min, archi, demo account, scripts) | 2.5, 6.2 | 1 | Lucas | ☐ |
+| 11.1 | Lint + format scripts (back & front)                           | 1.1        | 2   | Lucas | ☑      |
+| 11.2 | GitHub Actions: lint + tests + coverage (back & front)         | 11.1, 7.1  | 3   | Lucas | ☑      |
+| 11.3 | Root `README.md` (prereqs, install ≤ 5 min, archi, demo account, scripts) | 2.5, 6.2 | 1 | Lucas | ☑ |
 | 11.4 | Root script to run back + front together                       | 1.3, 8.1   | 2   | Thibault | ☐      |
 | 11.5 | Collect proofs: coverage report, HIT/MISS logs                 | 5.6, 7.7   | 2   | Asad | ☐      |
-
-## 12. Final presentation
-
-| ID   | Task                                                           | Depends on | Lvl | Who | Status |
-|------|----------------------------------------------------------------|------------|-----|-----|--------|
-| 12.1 | Slides: architecture, code organisation, auth & persistence, tests & errors | 0.5, 11.5 | 1 | All | ☐ |
-| 12.2 | Demo script (user journey) + fallback (seeded DB)              | 9.6, 2.5   | 1   | Thibault | ☐      |
-| 12.3 | Rehearsal (everyone can explain every part)                    | 12.1, 12.2 | 1   | All | ☐      |
