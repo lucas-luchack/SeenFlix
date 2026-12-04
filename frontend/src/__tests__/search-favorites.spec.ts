@@ -8,12 +8,16 @@ import { useAuthStore } from '../stores/auth'
 import { useFavoritesStore } from '../stores/favorites'
 import SearchView from '../views/SearchView.vue'
 
+const emptyPage = { page: 1, totalPages: 1, totalResults: 0, results: [] }
+
 vi.mock('../services/catalog', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../services/catalog')>()
   return {
     ...actual,
-    searchMovies: vi.fn<(query: string) => Promise<CatalogItem[]>>(),
-    discoverAllMoviesByGenre: vi.fn<(genreId: number) => Promise<CatalogItem[]>>(),
+    searchCatalog: vi.fn<(query: string) => Promise<CatalogItem[]>>(),
+    // Parcours sans recherche : listes vides, le test ne s'intéresse qu'aux résultats de recherche
+    getTopRated: vi.fn<() => Promise<typeof emptyPage>>(() => Promise.resolve(emptyPage)),
+    getPopular: vi.fn<() => Promise<typeof emptyPage>>(() => Promise.resolve(emptyPage)),
   }
 })
 
@@ -26,7 +30,7 @@ vi.mock('vue-router', async (importOriginal) => {
   }
 })
 
-const { searchMovies } = await import('../services/catalog')
+const { searchCatalog } = await import('../services/catalog')
 
 function movie(tmdbId: number, title: string): CatalogItem {
   return {
@@ -52,7 +56,7 @@ const RouterLinkStub = defineComponent({
 })
 
 async function mountSearchWithResults() {
-  vi.mocked(searchMovies).mockResolvedValue(results)
+  vi.mocked(searchCatalog).mockResolvedValue(results)
   const wrapper = mount(SearchView, {
     global: { stubs: { RouterLink: RouterLinkStub } },
   })

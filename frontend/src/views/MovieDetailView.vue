@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 
-import { getMovie, posterUrl, type MovieDetail } from '../services/catalog'
+import { getMediaDetail, posterUrl, type MediaDetail } from '../services/catalog'
 import { useAuthStore } from '../stores/auth'
 import { useFavoritesStore } from '../stores/favorites'
 
@@ -30,7 +30,15 @@ function toggleFavorite() {
   if (movie.value) favorites.toggle(movie.value)
 }
 
-const movie = ref<MovieDetail | null>(null)
+const movie = ref<MediaDetail | null>(null)
+
+// Retour contextuel : l'accueil si la fiche a été ouverte depuis l'accueil, sinon la recherche.
+// L'historique du navigateur garde la page précédente (vue-router y écrit `back`).
+const cameFromHome = ref(false)
+const backTo = computed(() => (cameFromHome.value ? '/' : '/search'))
+const backLabel = computed(() =>
+  cameFromHome.value ? '← Retour à l’accueil' : '← Retour à la recherche',
+)
 const loading = ref(false)
 const error = ref<string | null>(null)
 
@@ -56,16 +64,14 @@ const votesLabel = computed(() => {
   return `${movie.value.voteCount.toLocaleString('fr-FR')} vote${movie.value.voteCount > 1 ? 's' : ''}`
 })
 
-// Seul le détail des films est branché pour l'instant (cf. TODO 5.3)
 async function load() {
   movie.value = null
   error.value = null
-
-  if (props.type !== 'movie') return
+  cameFromHome.value = window.history.state?.back === '/'
 
   loading.value = true
   try {
-    movie.value = await getMovie(props.id)
+    movie.value = await getMediaDetail(props.type, props.id)
   } catch {
     error.value = 'Impossible de charger la fiche.'
   } finally {
@@ -78,7 +84,7 @@ watch(() => [props.type, props.id], load, { immediate: true })
 
 <template>
   <section class="page detail">
-    <RouterLink to="/search" class="back-link">← Retour à la recherche</RouterLink>
+    <RouterLink :to="backTo" class="back-link">{{ backLabel }}</RouterLink>
 
     <div v-if="movie" class="detail-layout">
       <figure class="poster">
@@ -121,12 +127,15 @@ watch(() => [props.type, props.id], load, { immediate: true })
           </button>
         </div>
 
-        <p class="overview">{{ movie.overview }}</p>
+        <p class="overview">{{ movie.overview || 'Pas de description possible en français' }}</p>
 
         <ul v-if="movie.genres.length" class="genres" aria-label="Genres">
           <li v-for="genre in movie.genres" :key="genre.id">
             <RouterLink
-              :to="{ name: 'search', query: { genre: genre.id, label: genre.name } }"
+              :to="{
+                name: 'search',
+                query: { genre: genre.id, label: genre.name, type: movie.type },
+              }"
               class="genre-card"
             >
               {{ genre.name }}
@@ -140,7 +149,6 @@ watch(() => [props.type, props.id], load, { immediate: true })
       <h1>{{ typeLabel }} #{{ id }}</h1>
       <p v-if="error" class="empty">{{ error }}</p>
       <p v-else-if="loading" class="empty">Chargement de la fiche…</p>
-      <p v-else-if="type === 'tv'" class="empty">Fiche série : bientôt disponible.</p>
     </template>
   </section>
 </template>

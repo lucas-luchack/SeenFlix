@@ -2,7 +2,7 @@
 import { ref, type Ref } from 'vue'
 
 import MediaCarousel from '../components/MediaCarousel.vue'
-import { discoverMovies, discoverTv, type CatalogItem } from '../services/catalog'
+import { getPopular, type CatalogItem, type CatalogPage } from '../services/catalog'
 
 // Présentation courte de SeenFlix (cf. ProjetWeb.md, section 1)
 const features = [
@@ -33,7 +33,7 @@ const links = [
 // Carrousels « tendances » : chaque liste charge indépendamment, une erreur n'affecte que la sienne
 type CarouselState = { items: CatalogItem[]; loading: boolean; error: string | null }
 
-function loadCarousel(fetcher: () => Promise<{ results: CatalogItem[] }>): Ref<CarouselState> {
+function loadCarousel(fetcher: () => Promise<CatalogPage>): Ref<CarouselState> {
   const state = ref<CarouselState>({ items: [], loading: true, error: null })
   fetcher()
     .then((page) => {
@@ -48,8 +48,8 @@ function loadCarousel(fetcher: () => Promise<{ results: CatalogItem[] }>): Ref<C
   return state
 }
 
-const movies = loadCarousel(discoverMovies)
-const tvShows = loadCarousel(discoverTv)
+const movies = loadCarousel(() => getPopular('movie'))
+const tvShows = loadCarousel(() => getPopular('tv'))
 </script>
 
 <template>

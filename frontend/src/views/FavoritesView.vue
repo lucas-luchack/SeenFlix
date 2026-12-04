@@ -2,7 +2,7 @@
 import { computed, reactive, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 
-import { getCatalogItem, posterUrl, type CatalogItem } from '../services/catalog'
+import { getMediaDetail, posterUrl, type CatalogItem } from '../services/catalog'
 import type { FavoriteEntry } from '../services/favorites'
 import { useFavoritesStore } from '../stores/favorites'
 
@@ -23,7 +23,7 @@ async function loadDetails(entries: FavoriteEntry[]) {
   await Promise.all(
     missing.map(async (entry) => {
       try {
-        details.set(keyOf(entry), await getCatalogItem(entry.type, entry.tmdbId))
+        details.set(keyOf(entry), await getMediaDetail(entry.type, entry.tmdbId))
       } catch {
         failed.add(keyOf(entry))
       }
