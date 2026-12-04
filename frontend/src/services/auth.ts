@@ -51,3 +51,11 @@ export async function refreshAccount(refreshToken: string): Promise<Tokens> {
     }),
   )
 }
+
+// POST /auth/logout : révoque le refresh token côté backend (204)
+export async function logoutAccount(refreshToken: string): Promise<void> {
+  await apiRequest('/auth/logout', {
+    method: 'POST',
+    body: { refreshToken },
+  })
+}
