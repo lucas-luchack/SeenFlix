@@ -25,7 +25,3 @@ authRouter.post("/logout", validateRequest("body", refreshTokenSchema), async (_
   await logout(res.locals.validated);
   res.status(204).end();
 });
-
-authRouter.get("/me", requireAuth, async (req, res) => {
-  res.status(200).json(req.user);
-});
