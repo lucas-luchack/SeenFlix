@@ -2,9 +2,22 @@
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 
-import { getMediaDetail, posterUrl, type MediaDetail } from '../services/catalog'
+import StarRating from '../components/StarRating.vue'
+import { errorMessage } from '../services/api-errors'
+import { getMediaDetail, posterUrl, type MediaDetail, type MediaType } from '../services/catalog'
+import { MAX_COMMENT_LENGTH, readComment, saveComment } from '../services/personal-comment'
+import {
+  MAX_RATING,
+  fetchRating,
+  fetchWatched,
+  markWatched,
+  removeRating,
+  saveRating,
+  unmarkWatched,
+} from '../services/user-media'
 import { useAuthStore } from '../stores/auth'
 import { useFavoritesStore } from '../stores/favorites'
+import { useToastStore } from '../stores/toast'
 
 const props = defineProps<{
   type: 'movie' | 'tv'
@@ -15,6 +28,7 @@ const typeLabel = computed(() => (props.type === 'movie' ? 'Film' : 'Série'))
 
 const auth = useAuthStore()
 const favorites = useFavoritesStore()
+const toast = useToastStore()
 
 const isFavorite = computed(() =>
   movie.value ? favorites.isFavorite(movie.value.tmdbId, movie.value.type) : false,
@@ -77,6 +91,129 @@ async function load() {
   } finally {
     loading.value = false
   }
+
+  if (movie.value) void loadUserData(movie.value.type, movie.value.tmdbId)
+}
+
+// --- Données personnelles : note, statut « vu » et commentaire (visibles par l'utilisateur seul) ---
+
+const myRating = ref<number | null>(null)
+const ratingReady = ref(false)
+const ratingBusy = ref(false)
+const watched = ref(false)
+const watchedBusy = ref(false)
+const commentSaved = ref('')
+const commentDraft = ref('')
+
+// Le commentaire est rattaché à l'email de la session (cf. personal-comment.ts)
+const commentOwner = computed(() => auth.user?.email ?? null)
+const commentDirty = computed(() => commentDraft.value.trim() !== commentSaved.value)
+const watchedLabel = computed(() => (watched.value ? 'Vu' : 'Marquer comme vu'))
+
+function resetUserData() {
+  myRating.value = null
+  ratingReady.value = false
+  watched.value = false
+  commentSaved.value = ''
+  commentDraft.value = ''
+}
+
+async function loadUserData(type: MediaType, tmdbId: number) {
+  resetUserData()
+  if (!auth.isAuthenticated) return
+
+  if (commentOwner.value) {
+    commentSaved.value = readComment(commentOwner.value, type, tmdbId)
+    commentDraft.value = commentSaved.value
+  }
+
+  try {
+    const [rating, isWatched] = await Promise.all([
+      fetchRating(type, tmdbId),
+      fetchWatched(type, tmdbId),
+    ])
+    // Ignore la réponse si l'utilisateur a changé de fiche entre-temps
+    if (props.type !== type || props.id !== tmdbId) return
+    myRating.value = rating
+    watched.value = isWatched
+    ratingReady.value = true
+  } catch (error) {
+    if (props.type === type && props.id === tmdbId) toast.error(errorMessage(error))
+  }
+}
+
+// PUT /movies/:type/:id/rating (le backend marque aussi le titre comme vu)
+async function setRating(value: number) {
+  if (!movie.value || ratingBusy.value) return
+  const { type, tmdbId } = movie.value
+  const previous = myRating.value
+
+  ratingBusy.value = true
+  myRating.value = value
+  try {
+    await saveRating(type, tmdbId, value)
+    watched.value = true
+    toast.success(`Note enregistrée : ${value} / ${MAX_RATING}.`)
+  } catch (error) {
+    myRating.value = previous
+    toast.error(errorMessage(error))
+  } finally {
+    ratingBusy.value = false
+  }
+}
+
+// DELETE /movies/:type/:id/rating
+async function clearRating() {
+  if (!movie.value || ratingBusy.value || myRating.value === null) return
+  const { type, tmdbId } = movie.value
+  const previous = myRating.value
+
+  ratingBusy.value = true
+  myRating.value = null
+  try {
+    await removeRating(type, tmdbId)
+    toast.success('Note retirée.')
+  } catch (error) {
+    myRating.value = previous
+    toast.error(errorMessage(error))
+  } finally {
+    ratingBusy.value = false
+  }
+}
+
+// PUT ou DELETE /movies/:type/:id/watched selon l'état actuel
+async function toggleWatched() {
+  if (!movie.value || watchedBusy.value) return
+  const { type, tmdbId } = movie.value
+  const next = !watched.value
+
+  watchedBusy.value = true
+  try {
+    if (next) await markWatched(type, tmdbId)
+    else await unmarkWatched(type, tmdbId)
+    watched.value = next
+    toast.success(next ? 'Marqué comme vu.' : 'Retiré des vus.')
+  } catch (error) {
+    toast.error(errorMessage(error))
+  } finally {
+    watchedBusy.value = false
+  }
+}
+
+function saveCommentDraft() {
+  if (!movie.value || !commentOwner.value) return
+  saveComment(commentOwner.value, movie.value.type, movie.value.tmdbId, commentDraft.value)
+  commentSaved.value = commentDraft.value.trim().slice(0, MAX_COMMENT_LENGTH)
+  commentDraft.value = commentSaved.value
+  toast.success('Commentaire enregistré.')
+}
+
+function deleteComment() {
+  if (!movie.value || !commentOwner.value) return
+  saveComment(commentOwner.value, movie.value.type, movie.value.tmdbId, '')
+  commentSaved.value = ''
+  commentDraft.value = ''
+  toast.success('Commentaire supprimé.')
 }
 
 watch(() => [props.type, props.id], load, { immediate: true })
@@ -113,6 +250,24 @@ watch(() => [props.type, props.id], load, { immediate: true })
           <span class="votes">· {{ votesLabel }}</span>
         </p>
 
+        <div v-if="auth.isAuthenticated" class="my-rating">
+          <span class="my-rating__label">Ma note</span>
+          <StarRating
+            :model-value="myRating"
+            :disabled="!ratingReady || ratingBusy"
+            @update:model-value="setRating"
+          />
+          <button
+            v-if="myRating !== null"
+            type="button"
+            class="link-button"
+            :disabled="ratingBusy"
+            @click="clearRating"
+          >
+            Retirer ma note
+          </button>
+        </div>
+
         <div v-if="auth.isAuthenticated" class="actions">
           <button
             type="button"
@@ -124,6 +279,17 @@ watch(() => [props.type, props.id], load, { immediate: true })
           >
             <span aria-hidden="true">{{ isFavorite ? '★' : '☆' }}</span>
             {{ favoriteLabel }}
+          </button>
+          <button
+            type="button"
+            class="watched-toggle"
+            :class="{ 'watched-toggle--active': watched }"
+            :aria-pressed="watched"
+            :disabled="!ratingReady || watchedBusy"
+            @click="toggleWatched"
+          >
+            <span aria-hidden="true">{{ watched ? '✓' : '○' }}</span>
+            {{ watchedLabel }}
           </button>
         </div>
 
@@ -150,6 +316,42 @@ watch(() => [props.type, props.id], load, { immediate: true })
       <p v-if="error" class="empty">{{ error }}</p>
       <p v-else-if="loading" class="empty">Chargement de la fiche…</p>
     </template>
+
+    <!-- Commentaire personnel, en bas de la fiche -->
+    <section
+      v-if="movie && commentOwner"
+      class="personal-comment"
+      aria-labelledby="personal-comment-title"
+    >
+      <h2 id="personal-comment-title">Mon commentaire</h2>
+      <p class="personal-comment__hint">Visible uniquement par vous, sur cet appareil.</p>
+      <textarea
+        v-model="commentDraft"
+        class="personal-comment__input"
+        rows="4"
+        :maxlength="MAX_COMMENT_LENGTH"
+        placeholder="Votre avis sur ce titre…"
+        aria-label="Mon commentaire"
+      />
+      <div class="personal-comment__footer">
+        <span class="personal-comment__count">
+          {{ commentDraft.length }} / {{ MAX_COMMENT_LENGTH }}
+        </span>
+        <div class="personal-comment__actions">
+          <button v-if="commentSaved" type="button" class="link-button" @click="deleteComment">
+            Supprimer
+          </button>
+          <button
+            type="button"
+            class="comment-save"
+            :disabled="!commentDirty"
+            @click="saveCommentDraft"
+          >
+            Enregistrer
+          </button>
+        </div>
+      </div>
+    </section>
   </section>
 </template>
 
@@ -331,6 +533,138 @@ watch(() => [props.type, props.id], load, { immediate: true })
 .genre-card:hover {
   background: #4338ca;
   color: #fff;
+}
+
+.my-rating {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.my-rating__label {
+  font-weight: 600;
+}
+
+.link-button {
+  padding: 0;
+  border: none;
+  background: none;
+  color: #4338ca;
+  font: inherit;
+  font-size: 0.9rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.link-button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.watched-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 1rem;
+  border: 1px solid #15803d;
+  border-radius: 12px;
+  background: #15803d11;
+  color: #15803d;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    color 0.2s ease;
+}
+
+.watched-toggle:hover,
+.watched-toggle:focus-visible {
+  background: #15803d;
+  color: #fff;
+}
+
+.watched-toggle--active {
+  background: #15803d;
+  color: #fff;
+}
+
+.watched-toggle:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.personal-comment {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid #8883;
+}
+
+.personal-comment h2 {
+  margin: 0;
+  font-size: 1.4rem;
+}
+
+.personal-comment__hint {
+  margin: 0;
+  font-size: 0.9rem;
+  opacity: 0.7;
+}
+
+.personal-comment__input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.75rem 1rem;
+  border: 1px solid #8884;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.personal-comment__input:focus-visible {
+  outline: 2px solid #4338ca;
+  outline-offset: 2px;
+}
+
+.personal-comment__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.personal-comment__count {
+  font-size: 0.85rem;
+  opacity: 0.7;
+}
+
+.personal-comment__actions {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.comment-save {
+  padding: 0.55rem 1.1rem;
+  border: 1px solid #4338ca;
+  border-radius: 12px;
+  background: #4338ca;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.comment-save:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 @media (max-width: 719px) {
