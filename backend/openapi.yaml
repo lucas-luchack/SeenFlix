@@ -1,0 +1,842 @@
+openapi: 3.0.3
+info:
+  title: SeenFlix API
+  version: 1.0.0
+  description: API for authentication, movie and TV discovery, and personal watchlists.
+servers:
+  - url: /
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      summary: Check API health
+      responses:
+        "200":
+          description: The API is available.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+  /auth/register:
+    post:
+      operationId: register
+      summary: Create an account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SignupRequest"
+      responses:
+        "201":
+          description: Account created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicUser"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+  /auth/login:
+    post:
+      operationId: login
+      summary: Log in and receive access and refresh tokens
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Authentication tokens.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthTokens"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+  /auth/refresh:
+    post:
+      operationId: refreshTokens
+      summary: Rotate a refresh token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RefreshTokenRequest"
+      responses:
+        "200":
+          description: New authentication tokens.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthTokens"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+  /auth/logout:
+    post:
+      operationId: logout
+      summary: Revoke a refresh token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RefreshTokenRequest"
+      responses:
+        "204":
+          description: Refresh token revoked.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+  /auth/me:
+    get:
+      operationId: getCurrentUser
+      summary: Get the authenticated user
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: The authenticated user's public profile.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicUser"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+  /movies/search:
+    get:
+      operationId: searchMediaAlias
+      summary: Search movies and TV shows (multi-search alias)
+      parameters:
+        - $ref: "#/components/parameters/SearchQuery"
+      responses:
+        "200":
+          $ref: "#/components/responses/MediaPage"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+  /movies/search/multi:
+    get:
+      operationId: searchMedia
+      summary: Search movies and TV shows
+      parameters:
+        - $ref: "#/components/parameters/SearchQuery"
+      responses:
+        "200":
+          $ref: "#/components/responses/MediaPage"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+  /movies/search/movie:
+    get:
+      operationId: searchMovies
+      summary: Search movies
+      parameters:
+        - $ref: "#/components/parameters/SearchQuery"
+      responses:
+        "200":
+          $ref: "#/components/responses/MediaPage"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+  /movies/search/tv:
+    get:
+      operationId: searchTvShows
+      summary: Search TV shows
+      parameters:
+        - $ref: "#/components/parameters/SearchQuery"
+      responses:
+        "200":
+          $ref: "#/components/responses/MediaPage"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+  /movies/movie/popular:
+    get:
+      operationId: getPopularMovies
+      summary: Get popular movies
+      parameters:
+        - $ref: "#/components/parameters/Page"
+      responses:
+        "200":
+          $ref: "#/components/responses/MediaPage"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+  /movies/tv/popular:
+    get:
+      operationId: getPopularTvShows
+      summary: Get popular TV shows
+      parameters:
+        - $ref: "#/components/parameters/Page"
+      responses:
+        "200":
+          $ref: "#/components/responses/MediaPage"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+  /movies/movie/top-rated:
+    get:
+      operationId: getTopRatedMovies
+      summary: Get top-rated movies
+      parameters:
+        - $ref: "#/components/parameters/Page"
+      responses:
+        "200":
+          $ref: "#/components/responses/MediaPage"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+  /movies/tv/top-rated:
+    get:
+      operationId: getTopRatedTvShows
+      summary: Get top-rated TV shows
+      parameters:
+        - $ref: "#/components/parameters/Page"
+      responses:
+        "200":
+          $ref: "#/components/responses/MediaPage"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+  /movies/{type}/discover:
+    parameters:
+      - $ref: "#/components/parameters/MediaType"
+    get:
+      operationId: discoverMediaByGenre
+      summary: Discover movies or TV shows by genre
+      parameters:
+        - name: genre
+          in: query
+          required: true
+          description: TMDB genre identifier.
+          schema:
+            type: integer
+            minimum: 1
+        - $ref: "#/components/parameters/Page"
+      responses:
+        "200":
+          $ref: "#/components/responses/MediaPage"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+  /movies/{type}/{id}:
+    parameters:
+      - $ref: "#/components/parameters/MediaType"
+      - $ref: "#/components/parameters/MediaId"
+    get:
+      operationId: getMediaDetails
+      summary: Get movie or TV show details
+      responses:
+        "200":
+          description: Media details returned by TMDB.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MediaDetails"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+  /movies/{type}/{id}/watched:
+    parameters:
+      - $ref: "#/components/parameters/MediaType"
+      - $ref: "#/components/parameters/MediaId"
+    put:
+      operationId: markMediaWatched
+      summary: Mark a movie or TV show as watched
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Watched entry created or returned.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WatchedEntry"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+    get:
+      operationId: getMediaWatchedStatus
+      summary: Check whether a movie or TV show is watched
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Watched status.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [watched]
+                properties:
+                  watched:
+                    type: boolean
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+    delete:
+      operationId: unmarkMediaWatched
+      summary: Remove a movie or TV show from watched
+      security:
+        - bearerAuth: []
+      responses:
+        "204":
+          description: Watched entry removed.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+  /movies/{type}/{id}/rating:
+    parameters:
+      - $ref: "#/components/parameters/MediaType"
+      - $ref: "#/components/parameters/MediaId"
+    put:
+      operationId: rateMedia
+      summary: Rate a movie or TV show
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RatingRequest"
+      responses:
+        "200":
+          description: Saved rating.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RatingEntry"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+    get:
+      operationId: getMediaRating
+      summary: Get the authenticated user's rating for a movie or TV show
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Rating value, or null when no rating exists.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [rating]
+                properties:
+                  rating:
+                    type: integer
+                    nullable: true
+                    minimum: 1
+                    maximum: 5
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+    delete:
+      operationId: deleteMediaRating
+      summary: Delete the authenticated user's rating
+      security:
+        - bearerAuth: []
+      responses:
+        "204":
+          description: Rating deleted.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+  /me/favorites:
+    get:
+      operationId: getFavorites
+      summary: List the authenticated user's favorites
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Favorite entries with their media contracts.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FavoriteWithContract"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+    post:
+      operationId: addFavorite
+      summary: Add a movie or TV show to favorites
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FavoriteRequest"
+      responses:
+        "201":
+          description: Favorite entry created or returned.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Favorite"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+  /me/favorites/{id}:
+    delete:
+      operationId: removeFavorite
+      summary: Remove a favorite
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Favorite entry identifier.
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Favorite removed.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+  /me/watched:
+    get:
+      operationId: getWatchedMedia
+      summary: List the authenticated user's watched media
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Watched entries with their media contracts.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WatchedWithContract"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+  /me/ratings:
+    get:
+      operationId: getRatings
+      summary: List the authenticated user's ratings
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Rating entries with their media contracts.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RatingWithContract"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    SearchQuery:
+      name: q
+      in: query
+      required: true
+      description: Search text; whitespace is trimmed.
+      schema:
+        type: string
+        minLength: 1
+    Page:
+      name: page
+      in: query
+      required: false
+      description: Result page, defaulting to 1.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 500
+        default: 1
+    MediaType:
+      name: type
+      in: path
+      required: true
+      schema:
+        type: string
+        enum: [movie, tv]
+    MediaId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+  responses:
+    MediaPage:
+      description: Paginated media results returned by TMDB.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/MediaPage"
+    BadRequest:
+      description: Invalid JSON request body.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorBody"
+    Unauthorized:
+      description: Missing or invalid credentials.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorBody"
+    NotFound:
+      description: Requested route or resource was not found.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorBody"
+    Conflict:
+      description: The request conflicts with an existing resource.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorBody"
+    ValidationError:
+      description: Request data failed validation.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorBody"
+    InternalServerError:
+      description: Unexpected server or configuration error.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorBody"
+    BadGateway:
+      description: The upstream TMDB service failed.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorBody"
+  schemas:
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+    ErrorBody:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [message, code]
+          properties:
+            message:
+              type: string
+            code:
+              type: string
+              description: Machine-readable error code.
+    SignupRequest:
+      type: object
+      required: [email, password, confirmPassword]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+        confirmPassword:
+          type: string
+      additionalProperties: false
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 1
+      additionalProperties: false
+    RefreshTokenRequest:
+      type: object
+      required: [refreshToken]
+      properties:
+        refreshToken:
+          type: string
+          minLength: 1
+      additionalProperties: false
+    FavoriteRequest:
+      type: object
+      required: [tmdbId]
+      properties:
+        tmdbId:
+          type: integer
+          minimum: 1
+        type:
+          type: string
+          enum: [movie, tv]
+          default: movie
+      additionalProperties: false
+    RatingRequest:
+      type: object
+      required: [rating]
+      properties:
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+      additionalProperties: false
+    PublicUser:
+      type: object
+      required: [id, email, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+        email:
+          type: string
+          format: email
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      additionalProperties: false
+    AuthTokens:
+      type: object
+      required: [token, refreshToken]
+      properties:
+        token:
+          type: string
+          description: JWT access token.
+        refreshToken:
+          type: string
+    Contract:
+      type: object
+      required: [id, tmdbId, type]
+      properties:
+        id:
+          type: string
+        tmdbId:
+          type: integer
+        type:
+          type: string
+          enum: [movie, tv]
+      additionalProperties: true
+    Favorite:
+      type: object
+      required: [id, userId, contractId, createdAt]
+      properties:
+        id:
+          type: string
+        userId:
+          type: string
+        contractId:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      additionalProperties: false
+    FavoriteWithContract:
+      allOf:
+        - $ref: "#/components/schemas/Favorite"
+        - type: object
+          required: [contract]
+          properties:
+            contract:
+              $ref: "#/components/schemas/Contract"
+    WatchedEntry:
+      type: object
+      required: [id, userId, contractId, createdAt]
+      properties:
+        id:
+          type: string
+        userId:
+          type: string
+        contractId:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      additionalProperties: false
+    WatchedWithContract:
+      allOf:
+        - $ref: "#/components/schemas/WatchedEntry"
+        - type: object
+          required: [contract]
+          properties:
+            contract:
+              $ref: "#/components/schemas/Contract"
+    RatingEntry:
+      type: object
+      required: [id, userId, contractId, rating, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+        userId:
+          type: string
+        contractId:
+          type: string
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      additionalProperties: false
+    RatingWithContract:
+      allOf:
+        - $ref: "#/components/schemas/RatingEntry"
+        - type: object
+          required: [contract]
+          properties:
+            contract:
+              $ref: "#/components/schemas/Contract"
+    MediaPage:
+      type: object
+      description: TMDB paginated result. Fields may vary by endpoint.
+      properties:
+        page:
+          type: integer
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/MediaSummary"
+        total_pages:
+          type: integer
+        total_results:
+          type: integer
+      additionalProperties: true
+    MediaSummary:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        name:
+          type: string
+        media_type:
+          type: string
+          enum: [movie, tv]
+        overview:
+          type: string
+        poster_path:
+          type: string
+          nullable: true
+        vote_average:
+          type: number
+      additionalProperties: true
+    MediaDetails:
+      type: object
+      description: Media details returned by TMDB; fields vary between movies and TV shows.
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        name:
+          type: string
+        overview:
+          type: string
+      additionalProperties: true
