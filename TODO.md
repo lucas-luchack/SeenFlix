@@ -80,8 +80,8 @@ Legend: **Lvl** = priority level from the spec (1 = must, 2 = quality, 3 = bonus
 
 | ID  | Task                                                            | Depends on | Lvl | Who | Status |
 |-----|-----------------------------------------------------------------|------------|-----|-----|--------|
-| 6.1 | `openapi.yaml` (all routes, schemas, errors, bearer auth)       | 3.4, 4.4, 5.2 | 2 | Asad | ☐      |
-| 6.2 | `/docs` route (Swagger UI)                                      | 6.1        | 2   | Asad | ☐      |
+| 6.1 | `openapi.yaml` (all routes, schemas, errors, bearer auth)       | 3.4, 4.4, 5.2 | 2 | Asad | ☑      |
+| 6.2 | `/docs` route (Swagger UI)                                      | 6.1        | 2   | Asad | ☑      |
 
 ## 7. Backend – Tests
 
